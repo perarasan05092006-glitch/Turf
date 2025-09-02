@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Cricket Booking</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  </head>
+
+  <body class="d-flex flex-column min-vh-100">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+      <div class="container-fluid">
+        <a class="navbar-brand" href="index.html">Sports App</a>
+        <button
+          class="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#navbarNav"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav ms-auto">
+            <li class="nav-item">
+              <a href="index.html" class="nav-link">Home</a>
+            </li>
+            <li class="nav-item">
+              <a href="booking.html" class="nav-link">Book Slot</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="membership.html">Membership</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="profile.html">Profile</a>
+            </li>
+            <li class="nav-item">
+              <a id="authLink" class="nav-link" href="login.html">Login</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+    <div class="container mt-3">
+    <h2>Book Cricket Turf</h2>
+
+    <!-- Step 1: Select City -->
+    <div class="mb-3">
+      <label for="city" class="form-label">Select City</label>
+      <select id="city" class="form-select">
+        <option value="">-- Choose City --</option>
+        <option value="chennai">Chennai</option>
+        <option value="vellore">Vellore</option>
+      </select>
+    </div>
+
+    <!-- Step 2: Select Area -->
+    <div class="mb-3">
+      <label for="area" class="form-label">Select Area</label>
+      <select id="area" class="form-select">
+        <option value="">-- Select City First --</option>
+      </select>
+    </div>
+
+    <!-- Step 3: Select Turf -->
+    <div class="mb-3">
+      <label for="turf" class="form-label">Select Turf</label>
+      <select id="turf" class="form-select">
+        <option value="">-- Select Area First --</option>
+      </select>
+    </div>
+
+    <!-- Step 4: Select Date -->
+    <div class="mb-3">
+      <label for="date" class="form-label">Choose Date</label>
+      <input type="date" id="date" class="form-control" />
+    </div>
+
+    <!-- Step 5: Show Slots -->
+    <div id="slots" class="mt-4"></div>
+
+    <script>
+      // City → Area → Turf data
+      const cityData = {
+        chennai: {
+          saidapet: ["Saidapet Turf 1", "Saidapet Turf 2"],
+          guindy: ["Guindy Turf 1", "Guindy Turf 2"],
+        },
+        vellore: {
+          thottapalayaam: ["Thottapalayaam Turf 1", "Thottapalayaam Turf 2"],
+          katpadi: ["Katpadi Turf 1", "Katpadi Turf 2"],
+        },
+      };
+
+      // Slot timings
+      const slotsData = [
+        "6:00 AM - 7:00 AM",
+        "7:00 AM - 8:00 AM",
+        "8:00 AM - 9:00 AM",
+        "5:00 PM - 6:00 PM",
+        "6:00 PM - 7:00 PM",
+      ];
+
+      // Step 1: City → Areas
+      $("#city").change(function () {
+        let city = $(this).val();
+        let options = '<option value="">-- Choose Area --</option>';
+        if (cityData[city]) {
+          Object.keys(cityData[city]).forEach((area) => {
+            options += `<option value="${area}">${area}</option>`;
+          });
+        }
+        $("#area").html(options);
+        $("#turf").html('<option value="">-- Select Area First --</option>');
+        $("#slots").html("");
+      });
+
+      // Step 2: Area → Turfs
+      $("#area").change(function () {
+        let city = $("#city").val();
+        let area = $(this).val();
+        let options = '<option value="">-- Choose Turf --</option>';
+        if (cityData[city] && cityData[city][area]) {
+          cityData[city][area].forEach((turf) => {
+            options += `<option value="${turf}">${turf}</option>`;
+          });
+        }
+        $("#turf").html(options);
+        $("#slots").html("");
+      });
+
+      // Step 3: Date + Turf → Slots
+      $("#date, #turf").change(function () {
+        let turf = $("#turf").val();
+        let date = $("#date").val();
+
+        if (turf && date) {
+          let html = `<h4>Available Slots for ${turf} on ${date}</h4><ul class="list-group">`;
+          slotsData.forEach((slot) => {
+            let isBooked = Math.random() < 0.3; // random booked slots
+            if (isBooked) {
+              html += `<li class="list-group-item list-group-item-danger">${slot} - Booked</li>`;
+            } else {
+              html += `<li class="list-group-item d-flex justify-content-between align-items-center">
+                        ${slot} 
+                        <button class="btn btn-sm btn-success bookBtn" data-slot="${slot}" data-date="${date}" data-turf="${turf}">
+                          Book
+                        </button>
+                       </li>`;
+            }
+          });
+          html += "</ul>";
+          $("#slots").html(html);
+        }
+      });
+
+      // Step 4: Book slot → Save in profile (sessionStorage)
+      $(document).on("click", ".bookBtn", function () {
+        let slot = $(this).data("slot");
+        let date = $(this).data("date");
+        let turf = $(this).data("turf");
+
+        let booking = {
+          game: "Cricket",
+          turf: turf,
+          date: date,
+          slot: slot,
+        };
+
+        // Get existing bookings
+        let booked = JSON.parse(sessionStorage.getItem("bookedSlots") || "[]");
+        booked.push(booking);
+        sessionStorage.setItem("bookedSlots", JSON.stringify(booked));
+
+        alert(`✅ Slot booked: ${turf} on ${date} at ${slot}`);
+
+        // Refresh slots display
+        $("#turf").trigger("change");
+      });
+    </script>
+  </body>
+</html>
